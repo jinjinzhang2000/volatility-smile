@@ -229,7 +229,7 @@ def _detect_anomalies(snaps):
         if s['term_spread'] is not None and s['term_spread'] <= -0.5:
             items.append((
                 '期限倒挂', '#b71c1c',
-                f"{prefix} 近月 {s['atm_iv']:.1f}% ({s['near_days']}d) > 远月 {s['atm_iv'] + s['term_spread']:.1f}% ({s['far_days']}d)，倒挂 {s['term_spread']:+.1f}pp（警惕短期事件冲击）"
+                f"{prefix} 近月 {s['atm_iv']:.1f}% (剩{s['near_days']}天) > 远月 {s['atm_iv'] + s['term_spread']:.1f}% (剩{s['far_days']}天)，倒挂 {s['term_spread']:+.1f}pp（警惕短期事件冲击）"
             ))
 
         if s['butterfly'] >= 1.0:
@@ -406,9 +406,9 @@ def _fmt_delta(val):
 
 def _fmt_pct(pct, n_days):
     if pct is None:
-        return f'<span style="color:#9e9e9e">样本不足({n_days}d)</span>'
-    flag = '*' if n_days < 40 else ''
-    return f'{pct:.0f}% <span style="color:#90a4ae;font-size:11px">({n_days}d{flag})</span>'
+        return f'<span style="color:#9e9e9e">分位样本不足（仅历史{n_days}日）</span>'
+    flag = '·样本偏少' if n_days < 40 else ''
+    return f'{pct:.0f}%分位 <span style="color:#90a4ae;font-size:11px">(历史{n_days}日{flag})</span>'
 
 
 def _render_table(rows, title):
@@ -425,7 +425,7 @@ def _render_table(rows, title):
         trs.append(
             f'<tr style="background:{row_bg};border-bottom:1px solid #eceff1">'
             f'<td style="padding:8px 10px;white-space:nowrap">{star}<strong>{_esc(s["name"])}</strong>'
-            f'<div style="color:#90a4ae;font-size:11px">{_esc(s["near_mat"])} ({s["near_days"]}d)</div></td>'
+            f'<div style="color:#90a4ae;font-size:11px">{_esc(s["near_mat"])} · 剩{s["near_days"]}天到期</div></td>'
             f'<td style="padding:8px 10px;text-align:right"><strong>{s["atm_iv"]:.1f}%</strong>'
             f'<div style="font-size:11px">{_fmt_delta(s["d_iv"])} · {_fmt_pct(s["iv_pct_all"], s["n_days"])}</div></td>'
             f'<td style="padding:8px 10px;text-align:right"><strong>{s["skew"]:+.2f}%</strong>'
@@ -442,9 +442,9 @@ def _render_table(rows, title):
       <table style="width:100%;border-collapse:collapse;font-size:13px;background:#fff;border:1px solid #e0e0e0">
         <thead>
           <tr style="background:#263238;color:#fff;font-size:12px">
-            <th style="padding:8px 10px;text-align:left">标的</th>
-            <th style="padding:8px 10px;text-align:right">近月 ATM IV (Δ / 分位)</th>
-            <th style="padding:8px 10px;text-align:right">25d Skew (Δ / 分位)</th>
+            <th style="padding:8px 10px;text-align:left">标的 / 近月到期</th>
+            <th style="padding:8px 10px;text-align:right">近月 ATM IV（Δ / 历史分位）</th>
+            <th style="padding:8px 10px;text-align:right">25d Skew（Δ / 历史分位）</th>
             <th style="padding:8px 10px;text-align:right">Skew/IV</th>
             <th style="padding:8px 10px;text-align:right">期限(远−近)</th>
             <th style="padding:8px 10px;text-align:right">Butterfly</th>
@@ -529,11 +529,11 @@ def generate_modern_html_report(results, trade_date=None, history_path=SKEW_HIST
     # Holdings cards
     holding_cards = []
     for s in holding_rows:
-        pct_str = f"全样本 {s['skew_pct_all']:.0f}%" if s['skew_pct_all'] is not None else f"样本 {s['n_days']}d"
+        pct_str = f"全样本{s['skew_pct_all']:.0f}%分位(历史{s['n_days']}日)" if s['skew_pct_all'] is not None else f"仅历史{s['n_days']}日"
         holding_cards.append(
             f'<td style="padding:10px;background:#fff;border:1px solid #ffe0b2;border-radius:6px;vertical-align:top;width:33%">'
             f'<div style="font-size:13px;font-weight:bold;color:#e65100">★ {_esc(s["name"])}</div>'
-            f'<div style="font-size:11px;color:#8d6e63;margin-bottom:4px">{_esc(s["holding_tag"])} · {s["near_days"]}d</div>'
+            f'<div style="font-size:11px;color:#8d6e63;margin-bottom:4px">{_esc(s["holding_tag"])} · 剩{s["near_days"]}天到期</div>'
             f'<div style="font-size:13px">IV <strong>{s["atm_iv"]:.1f}%</strong> ({_fmt_delta(s["d_iv"])})</div>'
             f'<div style="font-size:13px">Skew <strong>{s["skew"]:+.2f}%</strong> ({_fmt_delta(s["d_skew"])})</div>'
             f'<div style="font-size:11px;color:#546e7a;margin-top:3px">Skew/IV {s["skew_ratio"]:.2f} · {pct_str}</div>'
@@ -606,7 +606,7 @@ def generate_modern_html_report(results, trade_date=None, history_path=SKEW_HIST
     {_render_table(equity_rows, 'A 股宽基与成长（股指 + 核心 ETF）')}
     {_render_table(commodity_rows, '商品期权（★ 为持仓重点盯防）')}
     <div style="font-size:11px;color:#78909c;margin-top:6px">
-      注：分位为全历史交易日样本分位（<code>*</code> 表示样本少于 40 个交易日）；Skew/IV 为归一化偏度，便于跨品种横向对比；Δ 为相对上一存档交易日变化。
+      口径说明：「剩X天到期」指该近月期权合约距离到期的剩余天数；「历史X日」指用于计算历史分位的存档交易日总数（新接入品种如科创50/创业板需累积满 10 个交易日后才输出分位）；Skew/IV 为归一化偏度；Δ 为相对上一存档交易日的变化。
     </div>
 
     <h2 style="font-size:16px;color:#263238;border-bottom:2px solid #eceff1;padding-bottom:4px;margin-top:22px">3. 套利与结构机会（Relative Value）</h2>

@@ -179,7 +179,7 @@ def plot_skew_summary(all_skew_metrics, trade_date_str, save_path):
         s_f = r['front_skew']
         offset = -0.08 if s_f < 0 else 0.08
         ha = 'right' if s_f < 0 else 'left'
-        ax.text(s_f + offset, i + bar_h/2, f"{s_f:+.1f}% ({int(r['front_days'])}d)",
+        ax.text(s_f + offset, i + bar_h/2, f"{s_f:+.1f}% (剩{int(r['front_days'])}天)",
                 va='center', ha=ha, fontsize=7.5, fontweight='bold', color='#333')
 
         # Back label (only if different from front)
@@ -187,7 +187,7 @@ def plot_skew_summary(all_skew_metrics, trade_date_str, save_path):
             s_b = r['back_skew']
             offset = -0.08 if s_b < 0 else 0.08
             ha = 'right' if s_b < 0 else 'left'
-            ax.text(s_b + offset, i - bar_h/2, f"{s_b:+.1f}% ({int(r['back_days'])}d)",
+            ax.text(s_b + offset, i - bar_h/2, f"{s_b:+.1f}% (剩{int(r['back_days'])}天)",
                     va='center', ha=ha, fontsize=7.5, color='#666')
 
     ax.axvline(0, color='black', linewidth=0.8)
