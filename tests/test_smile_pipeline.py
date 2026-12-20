@@ -46,7 +46,8 @@ def test_etf_classifier_keeps_50_and_500_apart():
     assert classify_etf('华夏上证50ETF期权2603认购2.63') == '50ETF'
     assert classify_etf('南方中证500ETF期权2603认购5.50') == '500ETF'
     assert classify_etf('华泰柏瑞沪深300ETF期权2603认购3.80') == '300ETF'
-    assert classify_etf('华夏科创50ETF期权2603认购1.20') is None
+    assert classify_etf('华夏科创50ETF期权2603认购1.20') == 'KC50ETF'
+    assert classify_etf('易方达创业板ETF期权2603认购2.10') == 'CYBETF'
 
 
 def test_vol_column_is_treated_as_volume():
@@ -189,7 +190,7 @@ def test_etf_loader_reads_downloader_filenames(tmp_path):
     rows.to_csv(tmp_path / 'etf_510050_options_daily.csv', index=False)
 
     loaded = index_smile.load_sse_etf_options(str(tmp_path))
-    assert set(loaded['etf_type']) == {'50ETF', '500ETF'}
+    assert set(loaded['etf_type']) == {'50ETF', '500ETF', 'KC50ETF'}
     assert (loaded['call_put'] == 'C').all()
     assert loaded['maturity'].iloc[0] == '2610'
 
@@ -223,6 +224,7 @@ def test_etf_loader_reads_abbreviated_tushare_names(tmp_path):
     ])
     rows.to_csv(tmp_path / 'etf_510050_options_daily.csv', index=False)
     loaded = index_smile.load_sse_etf_options(str(tmp_path))
-    assert list(loaded['etf_type']) == ['50ETF']
-    assert loaded['maturity'].iloc[0] == '2703'
-    assert loaded['exercise_price'].iloc[0] == 2.75
+    assert set(loaded['etf_type']) == {'50ETF', 'KC50ETF'}
+    etf50 = loaded[loaded['etf_type'] == '50ETF']
+    assert etf50['maturity'].iloc[0] == '2703'
+    assert etf50['exercise_price'].iloc[0] == 2.75

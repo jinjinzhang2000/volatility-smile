@@ -47,17 +47,22 @@ def filter_contracts(df, code, column='ts_code'):
 
 
 def classify_etf(name):
-    """Return 50ETF / 300ETF / 500ETF, or None for other SSE options.
+    """Return 50ETF / 300ETF / 500ETF / KC50ETF / CYBETF, or None for others.
 
-    500ETF is tested before 50ETF. 科创50 and A50 are not the 50ETF complex.
+    Specific names (500ETF, 科创50, 创业板) are tested before 50ETF so they
+    never fall into the 50ETF bucket.
     """
     text = str(name)
+    if 'A50' in text:
+        return None
+    if '科创' in text or '588000' in text:
+        return 'KC50ETF'
+    if '创业板' in text or '159915' in text:
+        return 'CYBETF'
     if '500ETF' in text or '中证500ETF' in text:
         return '500ETF'
     if '300ETF' in text or '沪深300ETF' in text:
         return '300ETF'
-    if '科创' in text or 'A50' in text:
-        return None
     if '上证50ETF' in text or '50ETF' in text:
         return '50ETF'
     return None

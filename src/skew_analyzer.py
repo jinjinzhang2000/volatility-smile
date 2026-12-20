@@ -211,25 +211,29 @@ def update_skew_history(product_code, trade_date, skew_metrics):
 
 
 def calculate_skew_percentile(product_code, current_skew, lookback_days=60):
-    """Calculate percentile rank of current skew vs history"""
+    """Calculate percentile rank of current skew vs the last N trading sessions.
+
+    Using the last N distinct trading dates (instead of calendar days) keeps
+    percentiles meaningful across holidays or pipeline outages.
+    """
     history = load_skew_history()
 
     if history.empty:
         return None
 
-    # Filter to product and lookback period
-    cutoff_date = datetime.now() - timedelta(days=lookback_days)
-    hist = history[(history['product'] == product_code) &
-                   (history['date'] >= cutoff_date)]
-
-    if len(hist) < 10:
+    hist = history[history['product'].astype(str).str.lower() == str(product_code).lower()]
+    if hist.empty:
         return None
 
-    # Use front-month skew for percentile
-    front_month = hist.groupby('date').first().reset_index()
+    # Use front-month skew per distinct trading date
+    front_month = hist.sort_values(['date', 'days']).groupby('date').first().reset_index()
+    front_month = front_month.sort_values('date').tail(lookback_days)
+
+    if len(front_month) < 10:
+        return None
 
     percentile = (front_month['skew_25d'] < current_skew).mean() * 100
-    return percentile
+    return float(percentile)
 
 
 def generate_alerts(product_code, skew_metrics, trade_date):

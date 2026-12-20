@@ -399,6 +399,8 @@ def main():
         ('510050', '50ETF', 'SSE'),
         ('510300', '300ETF', 'SSE'),
         ('510500', '500ETF', 'SSE'),
+        ('588000', 'KC50ETF', 'SSE'),
+        ('159915', 'CYBETF', 'SZSE'),
     ]
 
     for etf_code, name, exchange in etf_options:

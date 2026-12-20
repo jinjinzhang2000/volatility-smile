@@ -539,6 +539,16 @@ INDEX_OPTIONS = {
         'type': 'etf',
         'etf_type': '500ETF'
     },
+    'kc50etf': {
+        'name': '科创50ETF',
+        'type': 'etf',
+        'etf_type': 'KC50ETF'
+    },
+    'cybetf': {
+        'name': '创业板ETF',
+        'type': 'etf',
+        'etf_type': 'CYBETF'
+    },
     'io': {
         'name': '沪深300指数',
         'type': 'cffex',
@@ -659,7 +669,7 @@ def process_all_index_options(data_dir=None, trade_date=None):
     results = {}
 
     # Process ETF options
-    for code in ['50etf', '300etf', '500etf']:
+    for code in ['50etf', '300etf', '500etf', 'kc50etf', 'cybetf']:
         results[code] = process_index_option(code, data_dir, trade_date)
 
     # Process CFFEX index options

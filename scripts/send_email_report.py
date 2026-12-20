@@ -109,7 +109,7 @@ def send_email():
         params = {
             "from": "Volatility Report <onboarding@resend.dev>",
             "to": [RECIPIENT_EMAIL],
-            "subject": f"Options Volatility Smile Report - {today}",
+            "subject": f"期权波动率决策日报 - {today}",
             "html": html_body,
             "attachments": attachments
         }

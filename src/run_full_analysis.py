@@ -35,6 +35,7 @@ NAMES = {
     'pp': 'PP', 'eg': 'EG', 'sa': '纯碱 SA',
     'io': '沪深300 IO', 'mo': '中证1000 MO', 'ho': '上证50 HO',
     '50etf': '50ETF', '300etf': '300ETF', '500etf': '500ETF',
+    'kc50etf': '科创50ETF', 'cybetf': '创业板ETF',
 }
 
 def plot_all_smiles(all_smiles, trade_date_str, save_path):
@@ -158,13 +159,13 @@ def plot_skew_summary(all_skew_metrics, trade_date_str, save_path):
 
     y_pos = np.arange(n)
 
-    # Front-end bars
-    front_colors = ['#e63946' if s < 0 else '#2a9d8f' for s in df['front_skew']]
+    # Front-end bars (positive = Put more expensive, negative = Call more expensive)
+    front_colors = ['#e63946' if s > 0 else '#2a9d8f' for s in df['front_skew']]
     ax.barh(y_pos + bar_h/2, df['front_skew'].values, height=bar_h,
             color=front_colors, alpha=0.85, label='Front-end')
 
     # Back-end bars
-    back_colors = ['#c1121f' if s < 0 else '#1b998b' for s in df['back_skew']]
+    back_colors = ['#c1121f' if s > 0 else '#1b998b' for s in df['back_skew']]
     ax.barh(y_pos - bar_h/2, df['back_skew'].values, height=bar_h,
             color=back_colors, alpha=0.55, label='Back-end', edgecolor='gray', linewidth=0.5)
 
@@ -194,7 +195,7 @@ def plot_skew_summary(all_skew_metrics, trade_date_str, save_path):
 
     date_fmt = f"{trade_date_str[:4]}-{trade_date_str[4:6]}-{trade_date_str[6:8]}"
     ax.set_title(f'25-Delta Skew: Front vs Back — {date_fmt}\n'
-                 f'(负值 = Put更贵, 正值 = Call更贵)',
+                 f'(正值 = Put更贵 / 偏防御, 负值 = Call更贵 / 偏进攻)',
                  fontsize=13, fontweight='bold')
 
     ax.legend(loc='lower right', fontsize=10, framealpha=0.8)
@@ -373,104 +374,9 @@ def _session_trade_date(results):
 
 
 def generate_html_report(results, trade_date=None):
-    """Generate HTML report with all analysis"""
-    if trade_date and len(str(trade_date)) >= 8 and str(trade_date)[:8].isdigit():
-        raw = str(trade_date)[:8]
-        today = f"{raw[:4]}-{raw[4:6]}-{raw[6:8]}"
-    else:
-        today = datetime.now().strftime("%Y-%m-%d")
-
-    analyzed = []
-    for bucket in ('commodity_smiles', 'index_smiles'):
-        for code, smile_df in results.get(bucket, {}).items():
-            if smile_df is not None and not getattr(smile_df, 'empty', True):
-                analyzed.append(NAMES.get(code, code.upper()))
-    analyzed_html = "".join(f"<li>{name}</li>" for name in analyzed) or "<li>No products produced a smile this run.</li>"
-
-    alerts_html = ""
-    if results.get('alerts'):
-        alerts_html = "<h3>⚠️ Alerts</h3><ul>"
-        for alert in results['alerts']:
-            color = 'red' if 'HIGH' in alert['type'] or 'SPIKE' in alert['type'] else 'orange'
-            alerts_html += f"<li style='color:{color}'><strong>[{alert['type']}]</strong> {alert['product'].upper()}: {alert['message']}</li>"
-        alerts_html += "</ul>"
-
-    skew_html = ""
-    if results.get('skew_metrics'):
-        skew_html = "<h3>Skew Summary (Front Month)</h3><table border='1' cellpadding='8' style='border-collapse:collapse'>"
-        skew_html += "<tr style='background:#4CAF50;color:white'><th>Product</th><th>ATM IV</th><th>25d Skew</th><th>Signal</th></tr>"
-
-        for code, metrics in results['skew_metrics'].items():
-            if metrics:
-                front_month = min(metrics.keys())
-                m = metrics[front_month]
-                signal = ""
-                if m['skew_25d'] > 3:
-                    signal = "🔴 High put premium"
-                elif m['skew_25d'] < 0:
-                    signal = "🟢 Cheap puts"
-                else:
-                    signal = "⚪ Normal"
-
-                skew_html += f"<tr><td>{code.upper()}</td><td>{m['atm_iv']:.1f}%</td><td>{m['skew_25d']:+.2f}%</td><td>{signal}</td></tr>"
-
-        skew_html += "</table>"
-
-    html = f"""
-    <html>
-    <head>
-        <style>
-            body {{ font-family: Arial, sans-serif; margin: 20px; }}
-            h1 {{ color: #333; }}
-            h2 {{ color: #666; border-bottom: 1px solid #ddd; padding-bottom: 5px; }}
-            h3 {{ color: #888; }}
-            table {{ margin: 15px 0; }}
-            th, td {{ text-align: left; }}
-            .group {{ margin: 20px 0; padding: 15px; background: #f5f5f5; border-radius: 5px; }}
-            .alert {{ color: red; font-weight: bold; }}
-        </style>
-    </head>
-    <body>
-        <h1>📊 Options Volatility Analysis Report</h1>
-        <h2>Date: {today}</h2>
-
-        {alerts_html}
-
-        <h2>Asset Groups</h2>
-
-        <div class="group">
-            <h3>🏗️ Real Estate / Construction</h3>
-            <p>RB (螺纹钢) and FG (玻璃) - proxies for real estate demand</p>
-        </div>
-
-        <div class="group">
-            <h3>🥇 Precious Metals</h3>
-            <p>AU (黄金) and AG (白银) - safe haven assets</p>
-        </div>
-
-        <div class="group">
-            <h3>🏭 Industrial</h3>
-            <p>CU (铜) - global macro indicator</p>
-        </div>
-
-        {skew_html}
-
-        <h2>Products Analyzed</h2>
-        <ul>
-            {analyzed_html}
-        </ul>
-
-        <p>Volatility smile and skew history charts are attached.</p>
-
-        <hr>
-        <p style="color: #888; font-size: 11px;">
-            Generated by Volatility Analysis Pipeline<br>
-            Report time: {datetime.now().strftime("%Y-%m-%d %H:%M:%S")} UTC
-        </p>
-    </body>
-    </html>
-    """
-    return html
+    """Generate upgraded decision-oriented HTML report."""
+    from report_insights import generate_modern_html_report
+    return generate_modern_html_report(results, trade_date=trade_date)
 
 
 if __name__ == '__main__':
