@@ -3,4 +3,5 @@ numpy>=1.21.0
 scipy>=1.9.0
 matplotlib>=3.5.0
 tushare>=1.2.89
+six>=1.16.0
 resend>=0.7.0

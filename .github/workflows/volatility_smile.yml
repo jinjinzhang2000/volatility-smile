@@ -44,6 +44,8 @@ jobs:
           python scripts/update_commodity_data.py
 
       - name: Run full analysis (smile + skew + alerts)
+        env:
+          TUSHARE_TOKEN: ${{ secrets.TUSHARE_TOKEN }}
         run: |
           python src/run_full_analysis.py
 
